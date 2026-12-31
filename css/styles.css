@@ -100,6 +100,143 @@ html, body {
   letter-spacing: 0.04em;
 }
 
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ==================== PRIVACY LOCK OVERLAY ==================== */
+.lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(20px + var(--safe-top)) 18px calc(24px + var(--safe-bottom));
+  background: radial-gradient(circle at 50% 15%, rgba(232, 184, 109, 0.12), transparent 50%),
+              rgba(9, 12, 18, 0.96);
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+}
+
+.lock-card {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.lock-moon {
+  font-size: 42px;
+  filter: drop-shadow(0 0 18px rgba(232, 184, 109, 0.5));
+}
+
+.lock-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  letter-spacing: 0.08em;
+}
+
+.lock-subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  min-height: 20px;
+}
+
+.lock-subtitle.error {
+  color: var(--danger);
+}
+
+.pin-dots {
+  display: flex;
+  gap: 16px;
+  margin: 4px 0 8px;
+}
+
+.pin-dots.shake {
+  animation: shakeX 0.34s ease;
+}
+
+@keyframes shakeX {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  45% { transform: translateX(8px); }
+  70% { transform: translateX(-5px); }
+  90% { transform: translateX(5px); }
+}
+
+.pin-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(232, 184, 109, 0.55);
+  background: transparent;
+  transition: background 0.12s, transform 0.12s;
+}
+
+.pin-dot.filled {
+  background: var(--accent-moon);
+  border-color: var(--accent-moon);
+  transform: scale(1.1);
+}
+
+.lock-bio-btn {
+  width: 100%;
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-size: 14.5px;
+}
+
+.pin-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 74px);
+  gap: 12px 18px;
+  margin-top: 6px;
+}
+
+.pin-key {
+  width: 74px;
+  height: 62px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(24, 31, 46, 0.85);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.12s, transform 0.08s;
+}
+
+.pin-key:active {
+  background: var(--accent-moon-soft);
+  transform: scale(0.95);
+}
+
+.pin-key.subtle {
+  font-size: 13px;
+  color: var(--text-secondary);
+  background: transparent;
+  border-color: transparent;
+}
+
+.lock-status-badge {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
 .sync-pill {
   display: inline-flex;
   align-items: center;

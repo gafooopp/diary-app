@@ -21,6 +21,15 @@ import {
   extractInsightFromImage,
   transcribeAudioToDiary
 } from './ai.js';
+import {
+  loadLockConfig,
+  saveLockConfig,
+  hashPasscode,
+  verifyPasscode,
+  isBiometricAvailable,
+  registerBiometric,
+  authenticateBiometric
+} from './lock.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -61,8 +70,139 @@ const state = {
   audioChunks: [],
   audioTimerId: null,
   audioStartedAt: 0,
-  audioCanceled: false
+  audioCanceled: false,
+  lockPinInput: '',
+  isLocked: false,
+  hiddenAt: 0
 };
+
+// ==================== PRIVACY LOCK (FACE ID & PASSCODE) ====================
+function renderPinDots() {
+  const dots = document.querySelectorAll('#lock-pin-dots .pin-dot');
+  dots.forEach((d, idx) => {
+    d.classList.toggle('filled', idx < state.lockPinInput.length);
+  });
+}
+
+function showLockOverlay() {
+  const cfg = loadLockConfig();
+  if (!cfg.enabled) return;
+  stopVoiceInput();
+  stopSpeaking(false);
+  if (document.activeElement && document.activeElement.blur) {
+    document.activeElement.blur();
+  }
+  state.isLocked = true;
+  state.lockPinInput = '';
+  renderPinDots();
+
+  const sub = $('lock-subtitle');
+  sub.classList.remove('error');
+  sub.textContent = cfg.credentialId
+    ? 'Face ID または 4桁パスコードで解除'
+    : '4桁パスコードを入力してください';
+
+  $('btn-unlock-biometric').classList.toggle('hidden', !cfg.credentialId);
+  $('lock-overlay').classList.remove('hidden');
+}
+
+function hideLockOverlay() {
+  state.isLocked = false;
+  state.lockPinInput = '';
+  renderPinDots();
+  $('lock-overlay').classList.add('hidden');
+}
+
+async function handlePinDigit(digit) {
+  if (!state.isLocked || state.lockPinInput.length >= 4) return;
+  state.lockPinInput += String(digit);
+  renderPinDots();
+
+  if (state.lockPinInput.length === 4) {
+    const code = state.lockPinInput;
+    const ok = await verifyPasscode(code);
+    if (ok) {
+      hideLockOverlay();
+    } else {
+      const dots = $('lock-pin-dots');
+      const sub = $('lock-subtitle');
+      sub.textContent = 'パスコードが違います';
+      sub.classList.add('error');
+      dots.classList.remove('shake');
+      void dots.offsetWidth;
+      dots.classList.add('shake');
+      setTimeout(() => {
+        state.lockPinInput = '';
+        renderPinDots();
+      }, 320);
+    }
+  }
+}
+
+async function handleBiometricUnlock() {
+  const btn = $('btn-unlock-biometric');
+  const sub = $('lock-subtitle');
+  btn.disabled = true;
+  sub.classList.remove('error');
+  sub.textContent = 'Face ID / 生体認証を確認しています…';
+  try {
+    const ok = await authenticateBiometric();
+    if (ok) {
+      hideLockOverlay();
+    } else {
+      sub.textContent = '認証できませんでした。パスコードで解除できます。';
+      sub.classList.add('error');
+    }
+  } catch (err) {
+    sub.textContent = 'キャンセルされました。もう一度押すかパスコードを入力してください。';
+    sub.classList.add('error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function refreshLockSettingsUI() {
+  const cfg = loadLockConfig();
+  const bioAvail = await isBiometricAvailable();
+
+  const statusEl = $('lock-settings-status');
+  const noteEl = $('lock-settings-note');
+  const quickBtn = $('btn-quick-lock');
+
+  $('setting-autolock-sec').value = String(cfg.autoLockSec);
+
+  if (cfg.enabled) {
+    statusEl.textContent = cfg.credentialId
+      ? '現在：ロック ON（パスコード ＋ Face ID / 生体認証）'
+      : '現在：ロック ON（パスコードのみ）';
+    $('btn-enable-lock').textContent = 'パスコードを変更';
+    $('btn-disable-lock').classList.remove('hidden');
+    $('btn-lock-now').classList.remove('hidden');
+    quickBtn.classList.remove('hidden');
+
+    const bioBtn = $('btn-register-biometric');
+    bioBtn.classList.remove('hidden');
+    bioBtn.textContent = cfg.credentialId
+      ? '🔐 Face ID / 生体認証を再登録'
+      : '🔐 Face ID / 生体認証を登録';
+
+    if (!bioAvail) {
+      noteEl.textContent = '※Face ID登録はiPhoneの公開URL（https://gafooopp.github.io/diary-app/）から開いたときに利用できます。';
+    } else if (!cfg.credentialId) {
+      noteEl.textContent = '「🔐 Face ID / 生体認証を登録」を押すと、次からFace IDで一瞬で開けるようになります。';
+    } else {
+      noteEl.textContent = 'Face ID / 生体認証が登録済みです。';
+    }
+  } else {
+    statusEl.textContent = '現在：ロック OFF';
+    $('btn-enable-lock').textContent = 'パスコードを設定してON';
+    $('btn-register-biometric').classList.add('hidden');
+    $('btn-disable-lock').classList.add('hidden');
+    $('btn-lock-now').classList.add('hidden');
+    quickBtn.classList.add('hidden');
+    noteEl.textContent = 'まず4桁パスコードを設定すると、続けてFace IDも登録できるようになります。';
+  }
+}
 
 // ==================== TOAST ====================
 let toastTimer = null;
@@ -1739,6 +1879,97 @@ function bindEvents() {
     showToast('保存先設定を反映しました');
   });
 
+  // Privacy Lock Settings & Overlay Controls
+  $('btn-quick-lock').addEventListener('click', showLockOverlay);
+  $('btn-lock-now').addEventListener('click', showLockOverlay);
+  $('btn-unlock-biometric').addEventListener('click', handleBiometricUnlock);
+
+  document.querySelectorAll('#lock-keypad .pin-key[data-digit]').forEach((btn) => {
+    btn.addEventListener('click', () => handlePinDigit(btn.dataset.digit));
+  });
+  $('btn-pin-clear').addEventListener('click', () => {
+    state.lockPinInput = '';
+    renderPinDots();
+  });
+  $('btn-pin-back').addEventListener('click', () => {
+    state.lockPinInput = state.lockPinInput.slice(0, -1);
+    renderPinDots();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (!state.isLocked) return;
+    if (/^[0-9]$/.test(e.key)) {
+      e.preventDefault();
+      handlePinDigit(e.key);
+    } else if (e.key === 'Backspace') {
+      e.preventDefault();
+      state.lockPinInput = state.lockPinInput.slice(0, -1);
+      renderPinDots();
+    }
+  });
+
+  $('setting-autolock-sec').addEventListener('change', (e) => {
+    saveLockConfig({ autoLockSec: Number(e.target.value) });
+    showToast('自動ロックの時間を変更しました');
+  });
+
+  $('btn-enable-lock').addEventListener('click', async () => {
+    const p1 = $('setting-passcode-1').value.trim();
+    const p2 = $('setting-passcode-2').value.trim();
+    if (!/^\d{4}$/.test(p1)) {
+      showToast('パスコードは半角数字4桁で入力してください', 3500);
+      return;
+    }
+    if (p1 !== p2) {
+      showToast('確認用のパスコードが一致しません', 3500);
+      return;
+    }
+    const passcodeHash = await hashPasscode(p1);
+    saveLockConfig({
+      enabled: true,
+      passcodeHash,
+      autoLockSec: Number($('setting-autolock-sec').value)
+    });
+    $('setting-passcode-1').value = '';
+    $('setting-passcode-2').value = '';
+    await refreshLockSettingsUI();
+    showToast('パスコードロックをONにしました！続けてFace IDも登録できます', 4000);
+  });
+
+  $('btn-register-biometric').addEventListener('click', async () => {
+    const btn = $('btn-register-biometric');
+    btn.disabled = true;
+    try {
+      await registerBiometric();
+      await refreshLockSettingsUI();
+      showToast('Face ID / 生体認証を登録しました！次からFace IDで解除できます', 4000);
+    } catch (err) {
+      showToast(`生体認証登録エラー: ${err.message}`, 4500);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('btn-disable-lock').addEventListener('click', async () => {
+    saveLockConfig({ enabled: false, passcodeHash: '', credentialId: '' });
+    await refreshLockSettingsUI();
+    showToast('プライバシーロックをOFFにしました');
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    const cfg = loadLockConfig();
+    if (!cfg.enabled) return;
+    if (document.visibilityState === 'hidden') {
+      state.hiddenAt = Date.now();
+    } else if (document.visibilityState === 'visible' && state.hiddenAt > 0) {
+      const elapsedSec = (Date.now() - state.hiddenAt) / 1000;
+      state.hiddenAt = 0;
+      if (elapsedSec >= cfg.autoLockSec) {
+        showLockOverlay();
+      }
+    }
+  });
+
   $('btn-export-backup').addEventListener('click', async () => {
     const json = await storage.exportBackupJson();
     const blob = new Blob([json], { type: 'application/json' });
@@ -1777,6 +2008,10 @@ async function boot() {
     window.speechSynthesis.onvoiceschanged = () => populateVoiceSelect();
   }
   bindEvents();
+  await refreshLockSettingsUI();
+  if (loadLockConfig().enabled) {
+    showLockOverlay();
+  }
   await initStorageAndRefresh();
 
   if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {

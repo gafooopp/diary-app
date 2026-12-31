@@ -14,6 +14,49 @@
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
+  <!-- Privacy Lock Overlay (Zero-flash boot check) -->
+  <div id="lock-overlay" class="lock-overlay hidden" role="dialog" aria-modal="true" aria-label="ダイアリーのロック解除">
+    <div class="lock-card">
+      <div class="lock-moon" aria-hidden="true">🌙</div>
+      <h2 class="lock-title">ダイアリー</h2>
+      <p class="lock-subtitle" id="lock-subtitle">パスコードまたは Face ID でロック解除</p>
+
+      <div class="pin-dots" id="lock-pin-dots" aria-label="パスコード入力状況">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+      </div>
+
+      <button type="button" class="btn primary lock-bio-btn hidden" id="btn-unlock-biometric">
+        🔐 Face ID / 生体認証で解除
+      </button>
+
+      <div class="pin-keypad" id="lock-keypad">
+        <button type="button" class="pin-key" data-digit="1">1</button>
+        <button type="button" class="pin-key" data-digit="2">2</button>
+        <button type="button" class="pin-key" data-digit="3">3</button>
+        <button type="button" class="pin-key" data-digit="4">4</button>
+        <button type="button" class="pin-key" data-digit="5">5</button>
+        <button type="button" class="pin-key" data-digit="6">6</button>
+        <button type="button" class="pin-key" data-digit="7">7</button>
+        <button type="button" class="pin-key" data-digit="8">8</button>
+        <button type="button" class="pin-key" data-digit="9">9</button>
+        <button type="button" class="pin-key subtle" id="btn-pin-clear">クリア</button>
+        <button type="button" class="pin-key" data-digit="0">0</button>
+        <button type="button" class="pin-key subtle" id="btn-pin-back" aria-label="1文字消す">⌫</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    try {
+      var _lk = JSON.parse(localStorage.getItem('midnight_journal_lock_v1') || '{}');
+      if (_lk && _lk.enabled && _lk.passcodeHash) {
+        document.getElementById('lock-overlay').classList.remove('hidden');
+      }
+    } catch (e) {}
+  </script>
+
   <div class="app-shell">
     <!-- Top Header -->
     <header class="top-bar">
@@ -25,7 +68,8 @@
         </div>
       </div>
       <div class="top-actions">
-        <span class="sync-pill" id="sync-status-pill" title="データ保存先">
+        <button type="button" class="icon-btn small hidden" id="btn-quick-lock" title="今すぐロック">🔒</button>
+        <span class="sync-pill" id="sync-status-pill" title="タップして最新データを再同期">
           <span class="sync-dot"></span>
           <span id="sync-status-text">接続確認中…</span>
         </span>
@@ -429,6 +473,40 @@
           <div class="btn-row">
             <button type="button" class="btn primary" id="btn-save-sync-settings">同期設定を保存＆再読込</button>
           </div>
+        </div>
+
+        <!-- Privacy Lock (Face ID / Passcode) -->
+        <div class="card">
+          <h2 class="card-title">🔒 プライバシーロック（Face ID / パスコード）</h2>
+          <p class="help-text">
+            この端末だけでアプリを開くときにロックをかけられます（例：iPhoneだけFace IDロックON、PCはOFF）。パスコードを忘れてもGitHub上の日記データは消えません。
+          </p>
+          <p class="status-line lock-status-badge" id="lock-settings-status">現在：ロック OFF</p>
+
+          <div class="form-group">
+            <label for="setting-passcode-1" class="field-label">4桁パスコード（数字4桁）</label>
+            <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" id="setting-passcode-1" class="text-input" placeholder="例：1234" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="setting-passcode-2" class="field-label">確認用（もう一度4桁）</label>
+            <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" id="setting-passcode-2" class="text-input" placeholder="もう一度入力" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="setting-autolock-sec" class="field-label">別アプリへ移った後の自動ロック</label>
+            <select id="setting-autolock-sec" class="text-input">
+              <option value="0">すぐにロック</option>
+              <option value="30" selected>30秒後（おすすめ）</option>
+              <option value="60">1分後</option>
+              <option value="300">5分後</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn primary" id="btn-enable-lock">パスコードを設定してON</button>
+            <button type="button" class="btn secondary hidden" id="btn-register-biometric">🔐 Face ID / 生体認証を登録</button>
+            <button type="button" class="btn secondary hidden" id="btn-lock-now">今すぐロック</button>
+            <button type="button" class="btn secondary hidden" id="btn-disable-lock">ロックをOFFにする</button>
+          </div>
+          <p class="status-line" id="lock-settings-note"></p>
         </div>
 
         <!-- Long-term Portability Backup -->
