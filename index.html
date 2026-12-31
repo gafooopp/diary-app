@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0e14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ダイアリー" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>ダイアリー</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-moon" aria-hidden="true">🌙</span>
+        <div>
+          <h1 class="brand-title">ダイアリー</h1>
+          <p class="brand-sub" id="year-progress-label">人生のジャーナル · 2026〜</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="sync-pill" id="sync-status-pill" title="データ保存先">
+          <span class="sync-dot"></span>
+          <span id="sync-status-text">接続確認中…</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Main Viewport -->
+    <main class="main-content">
+
+      <!-- ==================== TAB 1: WRITE (今日の日記) ==================== -->
+      <section class="tab-panel active" id="tab-write" aria-label="日記を書く">
+        <div class="date-navigator">
+          <button class="icon-btn" id="btn-prev-day" aria-label="前の日">‹</button>
+          <div class="date-center">
+            <button class="date-display-btn" id="btn-date-display" aria-expanded="false" aria-controls="write-date-picker">
+              <span class="date-main-row">
+                <span class="date-cal-icon" aria-hidden="true">📅</span>
+                <span class="date-main" id="display-date-main">2026年12月9日</span>
+                <span class="date-caret" id="date-caret" aria-hidden="true">▾</span>
+              </span>
+              <span class="date-meta" id="display-date-meta">水曜日 · 今日</span>
+            </button>
+          </div>
+          <button class="icon-btn" id="btn-next-day" aria-label="次の日">›</button>
+          <button class="pill-btn subtle" id="btn-jump-today">今日</button>
+        </div>
+
+        <!-- Collapsible Past-Date Picker Drawer -->
+        <div class="card date-picker-drawer hidden" id="write-date-picker">
+          <div class="quick-date-chips">
+            <button type="button" class="quick-chip" data-shift="0">今日</button>
+            <button type="button" class="quick-chip" data-shift="-1">昨日</button>
+            <button type="button" class="quick-chip" data-shift="-2">一昨日</button>
+            <button type="button" class="quick-chip" data-shift="-3">3日前</button>
+            <button type="button" class="quick-chip" data-shift="-7">1週間前</button>
+          </div>
+
+          <div class="picker-ym-bar">
+            <button type="button" class="icon-btn small" id="btn-picker-prev-month" aria-label="前の月">‹</button>
+            <div class="picker-selects">
+              <select id="picker-year-select" class="picker-select" aria-label="年を選ぶ"></select>
+              <select id="picker-month-select" class="picker-select" aria-label="月を選ぶ"></select>
+            </div>
+            <button type="button" class="icon-btn small" id="btn-picker-next-month" aria-label="次の月">›</button>
+          </div>
+
+          <div class="calendar-weekdays">
+            <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+          </div>
+          <div class="calendar-grid compact-cal" id="write-picker-grid"></div>
+
+          <div class="picker-direct-row">
+            <label for="entry-date-input" class="muted-text">日付を直接指定：</label>
+            <input type="date" id="entry-date-input" class="text-input picker-date-input" aria-label="日付を直接選択" />
+            <button type="button" class="pill-btn small" id="btn-close-picker">閉じる</button>
+          </div>
+        </div>
+
+        <!-- On This Day (連用日記) -->
+        <div class="card on-this-day-card hidden" id="on-this-day-card">
+          <div class="card-header-row">
+            <span class="eyebrow">✨ 過去の同じ日（連用日記）</span>
+          </div>
+          <div id="on-this-day-list" class="on-this-day-list"></div>
+        </div>
+
+        <!-- Mood & Energy Card -->
+        <div class="card compact-card">
+          <div class="mood-section">
+            <span class="field-label">いまの気分</span>
+            <div class="mood-chips" id="mood-chips">
+              <button type="button" class="chip" data-mood="穏やか">🌙 穏やか</button>
+              <button type="button" class="chip" data-mood="晴れやか">✨ 晴れやか</button>
+              <button type="button" class="chip" data-mood="ワクワク">🔥 ワクワク</button>
+              <button type="button" class="chip" data-mood="ほっとした">☕ ほっとした</button>
+              <button type="button" class="chip" data-mood="モヤモヤ">🌫️ モヤモヤ</button>
+              <button type="button" class="chip" data-mood="疲れ気味">🫧 疲れ気味</button>
+              <button type="button" class="chip" data-mood="しょんぼり">🌧️ しょんぼり</button>
+            </div>
+          </div>
+          <div class="energy-section">
+            <span class="field-label">エネルギー</span>
+            <div class="energy-dots" id="energy-dots" role="radiogroup" aria-label="エネルギー 1から5">
+              <button type="button" class="energy-btn" data-energy="1">1</button>
+              <button type="button" class="energy-btn" data-energy="2">2</button>
+              <button type="button" class="energy-btn" data-energy="3">3</button>
+              <button type="button" class="energy-btn" data-energy="4">4</button>
+              <button type="button" class="energy-btn" data-energy="5">5</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Main Editor Card -->
+        <div class="card editor-card">
+          <div class="editor-toolbar">
+            <span class="field-label">今日の記録（1行でもOK）</span>
+            <div class="toolbar-actions">
+              <button type="button" class="tool-btn" id="btn-audio-diary" title="独り言を録音してGeminiで高精度日記化">
+                <span id="audio-diary-icon">🎙️</span>
+                <span id="audio-diary-label">録音日記</span>
+              </button>
+              <button type="button" class="tool-btn" id="btn-voice-input" title="リアルタイム音声入力">
+                <span id="voice-icon">🗣️</span>
+                <span id="voice-label">口述</span>
+              </button>
+              <label class="tool-btn" for="photo-file-input" title="写真を追加">
+                <span>📷</span>
+                <span>写真</span>
+              </label>
+              <input type="file" id="photo-file-input" accept="image/*" multiple class="hidden" />
+              <button type="button" class="tool-btn accent" id="btn-ai-polish" title="メモをAIに整えてもらう">
+                <span>✦</span>
+                <span>AI整理</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="audio-record-banner" class="voice-banner hidden">
+            <span class="pulse-dot"></span>
+            <span id="audio-record-status">録音中… <strong id="audio-record-timer">00:00</strong>（話し終えたら完了を押してください）</span>
+            <button type="button" class="pill-btn small moon-soft" id="btn-audio-finish">✦ 完了してAI日記化</button>
+            <button type="button" class="pill-btn small" id="btn-audio-cancel">キャンセル</button>
+          </div>
+
+          <div id="voice-live-banner" class="voice-banner hidden">
+            <span class="pulse-dot"></span>
+            <span id="voice-interim-text">聞いています… 話しかけてください</span>
+            <button type="button" class="pill-btn small" id="btn-voice-stop">停止</button>
+          </div>
+
+          <textarea
+            id="entry-body"
+            class="journal-textarea"
+            rows="9"
+            placeholder="今日あったこと、ふと感じたこと、モヤモヤ、小さなよかったこと…&#10;思いつくまま、飾らずに書いてみてください。"
+          ></textarea>
+
+          <!-- Photos Preview Strip -->
+          <div id="entry-photos-grid" class="photos-grid hidden"></div>
+
+          <!-- One-line summary -->
+          <div class="summary-input-row">
+            <label for="entry-summary" class="field-label">ひとこと要約（振り返り用・任意）</label>
+            <input
+              type="text"
+              id="entry-summary"
+              class="text-input"
+              placeholder="例：久しぶりにゆっくり散歩して気持ちが整った日"
+            />
+          </div>
+
+          <!-- Tags -->
+          <div class="tags-row">
+            <label for="entry-tag-input" class="field-label">タグ</label>
+            <div class="tags-editor">
+              <div id="active-tags" class="active-tags"></div>
+              <input
+                type="text"
+                id="entry-tag-input"
+                class="tag-input"
+                placeholder="タグを追加（Enter）"
+              />
+            </div>
+            <div class="suggested-tags" id="suggested-tags">
+              <button type="button" class="tag-suggest" data-tag="日常">#日常</button>
+              <button type="button" class="tag-suggest" data-tag="仕事">#仕事</button>
+              <button type="button" class="tag-suggest" data-tag="気づき">#気づき</button>
+              <button type="button" class="tag-suggest" data-tag="人間関係">#人間関係</button>
+              <button type="button" class="tag-suggest" data-tag="健康">#健康</button>
+              <button type="button" class="tag-suggest" data-tag="感謝">#感謝</button>
+            </div>
+          </div>
+
+          <div class="editor-footer">
+            <span class="save-indicator" id="save-indicator">未保存</span>
+            <div class="footer-btns">
+              <button type="button" class="btn secondary" id="btn-talk-about-today">AIとこの日を話す</button>
+              <button type="button" class="btn primary" id="btn-save-entry">保存する</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: AI COACH (AI伴走) ==================== -->
+      <section class="tab-panel" id="tab-coach" aria-label="AI伴走・コーチング">
+        <div class="card mode-bar-card">
+          <div class="mode-bar-header">
+            <span class="field-label">AIパートナーのスタンス</span>
+            <div class="mode-header-actions">
+              <button type="button" class="pill-btn voice-chat-toggle" id="btn-voice-chat-mode" aria-pressed="false">
+                🔊 音声会話 OFF
+              </button>
+              <button type="button" class="text-link-btn" id="btn-clear-chat">新しい会話</button>
+            </div>
+          </div>
+          <div class="mode-pills" id="ai-mode-pills">
+            <button type="button" class="mode-pill active" data-mode="auto">✦ 自動</button>
+            <button type="button" class="mode-pill" data-mode="empathy">🌙 寄り添い</button>
+            <button type="button" class="mode-pill" data-mode="advisor">🧭 客観アドバイス</button>
+            <button type="button" class="mode-pill" data-mode="coach">💬 コーチング</button>
+            <button type="button" class="mode-pill" data-mode="three_views">⚖️ 3つの視点</button>
+            <button type="button" class="mode-pill" data-mode="review">📊 振り返り分析</button>
+          </div>
+        </div>
+
+        <div class="chat-container card">
+          <div class="chat-messages" id="chat-messages"></div>
+
+          <div class="chat-quick-prompts" id="chat-quick-prompts">
+            <button type="button" class="quick-chip" data-prompt="今月はどうかな？過去の日記も踏まえて話したい">今月はどうかな？</button>
+            <button type="button" class="quick-chip" data-prompt="これまでの日記全体を見て、私の流れや変化・傾向を教えて">これまでの流れを振り返る</button>
+            <button type="button" class="quick-chip" data-mode-override="three_views" data-prompt="今迷っていることを、冷静な視点・過去の自分の本音・5年後の自分からの3つの視点で整理してほしい">⚖️ 3つの視点で相談</button>
+            <button type="button" class="quick-chip" data-prompt="ちょっとモヤモヤしてる。質問しながら整理するのを手伝って">モヤモヤを整理</button>
+          </div>
+
+          <!-- Voice Conversation Control Dock -->
+          <div id="voice-dock" class="voice-dock hidden">
+            <div class="voice-dock-status">
+              <span id="voice-dock-dot" class="pulse-dot ai-dot"></span>
+              <span id="voice-dock-text">聞いています… そのまま話しかけてください</span>
+            </div>
+            <div class="voice-dock-actions">
+              <button type="button" class="pill-btn danger-soft hidden" id="btn-stop-speaking">⏹️ 読み上げを止める</button>
+              <button type="button" class="pill-btn moon-soft" id="btn-voice-bargein">🎙️ いま話す</button>
+            </div>
+          </div>
+
+          <div class="chat-actions-bar">
+            <button type="button" class="pill-btn accent-soft" id="btn-chat-to-diary">
+              📝 この会話を今日の日記にまとめる
+            </button>
+          </div>
+
+          <form class="chat-input-bar" id="chat-form">
+            <button type="button" class="icon-btn small" id="btn-chat-voice" title="声で話しかける">🎙️</button>
+            <textarea
+              id="chat-input"
+              class="chat-textarea"
+              rows="1"
+              placeholder="話しかけてみてください…"
+            ></textarea>
+            <button type="submit" class="send-btn" id="btn-chat-send" aria-label="送信">↑</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: TIMELINE & CALENDAR (振り返り) ==================== -->
+      <section class="tab-panel" id="tab-history" aria-label="カレンダーと振り返り">
+        <div class="card">
+          <div class="calendar-header">
+            <button type="button" class="icon-btn" id="btn-cal-prev" aria-label="前の月">‹</button>
+            <h2 class="calendar-title" id="calendar-title">2026年12月</h2>
+            <button type="button" class="icon-btn" id="btn-cal-next" aria-label="次の月">›</button>
+          </div>
+          <div class="calendar-weekdays">
+            <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+          </div>
+          <div class="calendar-grid" id="calendar-grid"></div>
+          <div class="calendar-footer">
+            <span class="muted-text" id="calendar-month-count">今月の記録：0日</span>
+            <div class="calendar-footer-actions">
+              <button type="button" class="pill-btn moon-soft" id="btn-talk-about-month">💬 この月をAIと振り返る</button>
+              <button type="button" class="pill-btn accent-soft" id="btn-generate-monthly">✦ 月次サマリー作成</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Monthly Summary Viewer -->
+        <div class="card hidden" id="monthly-summary-card">
+          <div class="card-header-row">
+            <h3 class="card-title" id="monthly-summary-title">月次サマリー</h3>
+            <button type="button" class="text-link-btn" id="btn-edit-monthly-summary">編集</button>
+          </div>
+          <div id="monthly-summary-body" class="markdown-preview"></div>
+        </div>
+
+        <!-- Search & Timeline -->
+        <div class="card">
+          <div class="search-bar-row">
+            <input type="search" id="history-search" class="text-input" placeholder="🔍 過去の日記をキーワード・タグで検索…" />
+          </div>
+          <div id="timeline-list" class="timeline-list"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: PROFILE (自分軸) ==================== -->
+      <section class="tab-panel" id="tab-profile" aria-label="プロフィール・目標・気づき">
+        <div class="subtab-bar" id="profile-subtabs">
+          <button type="button" class="subtab active" data-doc="profile/me.md">プロフィール・価値観</button>
+          <button type="button" class="subtab" data-doc="profile/goals.md">目標・やりたいこと</button>
+          <button type="button" class="subtab" data-doc="profile/insights.md">気づき・マイルール</button>
+        </div>
+
+        <div class="card profile-editor-card">
+          <div class="card-header-row">
+            <span class="field-label" id="profile-doc-path">profile/me.md</span>
+            <span class="save-indicator" id="profile-save-indicator">同期済み</span>
+          </div>
+          <div class="profile-ai-bar">
+            <button type="button" class="pill-btn accent-soft" id="btn-ai-update-profile">
+              ✦ 過去日記から自動分析・更新案を作成
+            </button>
+            <label class="pill-btn moon-soft" for="insight-photo-input" id="lbl-insight-photo">
+              📖 本・メモ写真から気づき取込
+            </label>
+            <input type="file" id="insight-photo-input" accept="image/*" class="hidden" />
+            <button type="button" class="pill-btn small hidden" id="btn-undo-profile">↩ 元に戻す</button>
+          </div>
+          <textarea id="profile-textarea" class="profile-textarea" rows="16"></textarea>
+          <div class="editor-footer">
+            <span class="muted-text">AIコーチング時に自動で参照されます</span>
+            <button type="button" class="btn primary" id="btn-save-profile">保存する</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: SETTINGS (設定) ==================== -->
+      <section class="tab-panel" id="tab-settings" aria-label="設定">
+        <!-- Gemini API Settings -->
+        <div class="card">
+          <h2 class="card-title">✦ AIパートナー設定（Gemini API）</h2>
+          <p class="help-text">
+            Google AI Studio で取得した無料APIキーを設定すると、スマホでもPCでも過去の日記を参照したAI対話・自動整理・月次サマリーが使えます。キーはこの端末のブラウザ内だけに保存されます。
+          </p>
+          <div class="form-group">
+            <label for="setting-gemini-key" class="field-label">Gemini API キー</label>
+            <input type="password" id="setting-gemini-key" class="text-input" placeholder="AIza..." autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="setting-gemini-model" class="field-label">使用モデル</label>
+            <select id="setting-gemini-model" class="text-input">
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（高速・日常使いにおすすめ）</option>
+              <option value="gemini-3.5-flash">gemini-3.5-flash（バランス型）</option>
+              <option value="gemini-3.5-pro">gemini-3.5-pro（深い相談・年次振り返り向け）</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn primary" id="btn-save-ai-settings">保存</button>
+            <button type="button" class="btn secondary" id="btn-test-ai">接続テスト</button>
+            <button type="button" class="btn secondary" id="btn-refresh-models">最新モデル一覧を取得</button>
+          </div>
+          <p class="status-line" id="ai-test-result"></p>
+        </div>
+
+        <!-- Voice Reading Settings -->
+        <div class="card">
+          <h2 class="card-title">🗣️ 音声会話の声（読み上げ設定）</h2>
+          <p class="help-text">
+            自然な声で会話したい場合は「Natural / Online」や「Google 日本語」の音声を選ぶととても聞きやすくなります（Microsoft Edge だと自然な日本語音声が標準で使えます）。
+          </p>
+          <div class="form-group">
+            <label for="setting-voice-name" class="field-label">読み上げの声</label>
+            <select id="setting-voice-name" class="text-input">
+              <option value="">自動（一番自然な日本語音声を優先）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="setting-voice-rate" class="field-label">話す速さ：<span id="voice-rate-value">1.0</span>倍</label>
+            <input type="range" id="setting-voice-rate" min="0.8" max="1.3" step="0.05" value="1.0" class="range-input" />
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn primary" id="btn-save-voice-settings">保存</button>
+            <button type="button" class="btn secondary" id="btn-test-voice">🔊 声をテスト再生</button>
+            <button type="button" class="btn secondary" id="btn-test-voice-stop">⏹️ 止める</button>
+          </div>
+        </div>
+
+        <!-- Storage & Sync Settings -->
+        <div class="card">
+          <h2 class="card-title">☁️ 保存先・iPhone同期設定（GitHubプライベート保存）</h2>
+          <p class="help-text">
+            PCのローカルサーバー起動中は自動でこの「日記」フォルダに直接保存されます。iPhoneから外出先でも同じMarkdownファイルへ同期したい場合は、GitHubのプライベートリポジトリを設定できます。
+          </p>
+          <div class="form-group">
+            <label for="setting-storage-mode" class="field-label">保存モード</label>
+            <select id="setting-storage-mode" class="text-input">
+              <option value="auto">自動（ローカルサーバー優先 → GitHub → ブラウザ保存）</option>
+              <option value="local">ローカルフォルダ（PC起動中）</option>
+              <option value="github">GitHubプライベートリポジトリ同期（iPhone・PC両用）</option>
+              <option value="browser">このブラウザ内のみ（オフライン）</option>
+            </select>
+          </div>
+          <div class="github-fields" id="github-settings-box">
+            <div class="form-group">
+              <label for="setting-gh-owner" class="field-label">GitHubユーザー名</label>
+              <input type="text" id="setting-gh-owner" class="text-input" placeholder="例：your-username" />
+            </div>
+            <div class="form-group">
+              <label for="setting-gh-repo" class="field-label">リポジトリ名（非公開設定がおすすめ）</label>
+              <input type="text" id="setting-gh-repo" class="text-input" placeholder="例：my-diary" />
+            </div>
+            <div class="form-group">
+              <label for="setting-gh-branch" class="field-label">ブランチ名</label>
+              <input type="text" id="setting-gh-branch" class="text-input" value="main" />
+            </div>
+            <div class="form-group">
+              <label for="setting-gh-token" class="field-label">GitHubアクセストークン（同期用の鍵）</label>
+              <input type="password" id="setting-gh-token" class="text-input" placeholder="github_pat_..." autocomplete="off" />
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn primary" id="btn-save-sync-settings">同期設定を保存＆再読込</button>
+          </div>
+        </div>
+
+        <!-- Long-term Portability Backup -->
+        <div class="card">
+          <h2 class="card-title">📦 バックアップ（データの書き出し）</h2>
+          <p class="help-text">
+            すべての記録をいつでも手元に保存できます。データはシンプルなテキスト形式です。
+          </p>
+          <div class="btn-row">
+            <button type="button" class="btn secondary" id="btn-export-backup">全データをバックアップ保存</button>
+            <label class="btn secondary" for="import-backup-input">バックアップから復元</label>
+            <input type="file" id="import-backup-input" accept="application/json" class="hidden" />
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation (iPhone-style tab bar) -->
+    <nav class="bottom-nav" aria-label="メインナビゲーション">
+      <button type="button" class="nav-item active" data-tab="write">
+        <span class="nav-icon">✍️</span>
+        <span class="nav-label">書く</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="coach">
+        <span class="nav-icon">✦</span>
+        <span class="nav-label">AI伴走</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="history">
+        <span class="nav-icon">📅</span>
+        <span class="nav-label">振り返り</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="profile">
+        <span class="nav-icon">🧭</span>
+        <span class="nav-label">自分軸</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="settings">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-label">設定</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Lightbox Modal for Photos -->
+  <div id="photo-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="photo-modal-backdrop"></div>
+    <div class="modal-content photo-modal-content">
+      <img id="photo-modal-img" alt="日記の写真" />
+      <button type="button" class="btn secondary" id="photo-modal-close">閉じる</button>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
