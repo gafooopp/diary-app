@@ -1781,9 +1781,23 @@ function bindEvents() {
   $('btn-save-profile').addEventListener('click', saveProfileDoc);
 
   // Settings Tab
+  document.querySelectorAll('.toggle-secret-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const inp = $(btn.dataset.target);
+      if (!inp) return;
+      const showing = inp.type === 'text';
+      inp.type = showing ? 'password' : 'text';
+      btn.textContent = showing ? '👁️ 表示' : '🙈 隠す';
+    });
+  });
+
+  const cleanSecret = (val) => String(val || '').replace(/\s+/g, '').trim();
+
   $('btn-save-ai-settings').addEventListener('click', () => {
+    const key = cleanSecret($('setting-gemini-key').value);
+    $('setting-gemini-key').value = key;
     saveSettings({
-      geminiApiKey: $('setting-gemini-key').value.trim(),
+      geminiApiKey: key,
       geminiModel: $('setting-gemini-model').value
     });
     renderChatMessages();
@@ -1791,8 +1805,10 @@ function bindEvents() {
   });
 
   $('btn-test-ai').addEventListener('click', async () => {
+    const key = cleanSecret($('setting-gemini-key').value);
+    $('setting-gemini-key').value = key;
     saveSettings({
-      geminiApiKey: $('setting-gemini-key').value.trim(),
+      geminiApiKey: key,
       geminiModel: $('setting-gemini-model').value
     });
     const out = $('ai-test-result');
@@ -1810,7 +1826,9 @@ function bindEvents() {
   });
 
   $('btn-refresh-models').addEventListener('click', async () => {
-    saveSettings({ geminiApiKey: $('setting-gemini-key').value.trim() });
+    const key = cleanSecret($('setting-gemini-key').value);
+    $('setting-gemini-key').value = key;
+    saveSettings({ geminiApiKey: key });
     const out = $('ai-test-result');
     out.textContent = '利用可能なモデル一覧を取得中…';
     try {
@@ -1868,12 +1886,14 @@ function bindEvents() {
   });
 
   $('btn-save-sync-settings').addEventListener('click', async () => {
+    const token = cleanSecret($('setting-gh-token').value);
+    $('setting-gh-token').value = token;
     saveSettings({
       storageMode: $('setting-storage-mode').value,
       ghOwner: $('setting-gh-owner').value.trim(),
       ghRepo: $('setting-gh-repo').value.trim(),
       ghBranch: $('setting-gh-branch').value.trim() || 'main',
-      ghToken: $('setting-gh-token').value.trim()
+      ghToken: token
     });
     await initStorageAndRefresh();
     showToast('保存先設定を反映しました');

@@ -187,8 +187,11 @@ export async function fetchAvailableModels() {
   if (!settings.geminiApiKey) {
     throw new Error('NO_API_KEY');
   }
-  const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(settings.geminiApiKey)}`;
-  const res = await fetch(url);
+  const apiKey = settings.geminiApiKey.replace(/\s+/g, '').trim();
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models';
+  const res = await fetch(url, {
+    headers: { 'x-goog-api-key': apiKey }
+  });
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
     throw new Error(`モデル一覧取得エラー (${res.status}): ${errText.slice(0, 140)}`);
@@ -212,7 +215,8 @@ export async function fetchAvailableModels() {
 }
 
 async function callGeminiWithModel({ apiKey, model, systemInstruction, contents, responseMimeType }) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const cleanKey = String(apiKey || '').replace(/\s+/g, '').trim();
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
   const payload = {
     contents,
@@ -229,7 +233,10 @@ async function callGeminiWithModel({ apiKey, model, systemInstruction, contents,
 
   return fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': cleanKey
+    },
     body: JSON.stringify(payload)
   });
 }

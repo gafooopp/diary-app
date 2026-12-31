@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0e14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="ダイアリー" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
@@ -395,8 +395,11 @@
             Google AI Studio で取得した無料APIキーを設定すると、スマホでもPCでも過去の日記を参照したAI対話・自動整理・月次サマリーが使えます。キーはこの端末のブラウザ内だけに保存されます。
           </p>
           <div class="form-group">
-            <label for="setting-gemini-key" class="field-label">Gemini API キー</label>
-            <input type="password" id="setting-gemini-key" class="text-input" placeholder="AIza..." autocomplete="off" />
+            <label for="setting-gemini-key" class="field-label">Gemini API キー（AQ. または AIza で始まるキー）</label>
+            <div class="secret-input-row">
+              <input type="password" id="setting-gemini-key" class="text-input" placeholder="AQ.... または AIza..." autocomplete="off" />
+              <button type="button" class="pill-btn small toggle-secret-btn" data-target="setting-gemini-key">👁️ 表示</button>
+            </div>
           </div>
           <div class="form-group">
             <label for="setting-gemini-model" class="field-label">使用モデル</label>
@@ -466,8 +469,11 @@
               <input type="text" id="setting-gh-branch" class="text-input" value="main" />
             </div>
             <div class="form-group">
-              <label for="setting-gh-token" class="field-label">GitHubアクセストークン（同期用の鍵）</label>
-              <input type="password" id="setting-gh-token" class="text-input" placeholder="github_pat_..." autocomplete="off" />
+              <label for="setting-gh-token" class="field-label">GitHubアクセストークン（github_pat_...）</label>
+              <div class="secret-input-row">
+                <input type="password" id="setting-gh-token" class="text-input" placeholder="github_pat_..." autocomplete="off" />
+                <button type="button" class="pill-btn small toggle-secret-btn" data-target="setting-gh-token">👁️ 表示</button>
+              </div>
             </div>
           </div>
           <div class="btn-row">

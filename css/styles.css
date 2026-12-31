@@ -65,12 +65,27 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: calc(14px + var(--safe-top)) 18px 12px;
-  background: rgba(11, 14, 20, 0.82);
+  gap: 10px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 12px;
+  background: rgba(11, 14, 20, 0.88);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.secret-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.secret-input-row .text-input {
+  flex: 1;
+}
+
+.toggle-secret-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .brand {

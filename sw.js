@@ -1,4 +1,4 @@
-const CACHE_NAME = 'midnight-journal-v12';
+const CACHE_NAME = 'midnight-journal-v14';
 const ASSETS = [
   './',
   './index.html',
